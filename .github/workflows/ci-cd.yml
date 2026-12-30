@@ -1,0 +1,101 @@
+name: CI / CD — WAR-BOTS Módulo 2 (La Chatarrería)
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [main]
+
+jobs:
+  backend-ci:
+    name: Backend — Lint, Build & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test -- --ci
+
+      - name: E2E tests (Supertest)
+        run: npm run test:e2e -- --ci
+
+  frontend-ci:
+    name: Frontend — Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --if-present || npm install
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build Next.js
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3002/api/v1/chatarreria' }}
+
+  deploy:
+    name: Continuous Deployment (main)
+    needs: [backend-ci, frontend-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render / Railway Backend Deploy Hook
+        if: env.BACKEND_DEPLOY_HOOK_URL != ''
+        env:
+          BACKEND_DEPLOY_HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+        run: |
+          echo "Disparando despliegue de Backend..."
+          curl -fsSL -X POST "$BACKEND_DEPLOY_HOOK_URL"
+
+      - name: Trigger Vercel Frontend Deploy Hook
+        if: env.FRONTEND_DEPLOY_HOOK_URL != ''
+        env:
+          FRONTEND_DEPLOY_HOOK_URL: ${{ secrets.FRONTEND_DEPLOY_HOOK_URL }}
+        run: |
+          echo "Disparando despliegue de Frontend..."
+          curl -fsSL -X POST "$FRONTEND_DEPLOY_HOOK_URL"
+
+      - name: Deployment summary (sin secrets configurados)
+        if: env.BACKEND_DEPLOY_HOOK_URL == '' && env.FRONTEND_DEPLOY_HOOK_URL == ''
+        env:
+          BACKEND_DEPLOY_HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+          FRONTEND_DEPLOY_HOOK_URL: ${{ secrets.FRONTEND_DEPLOY_HOOK_URL }}
+        run: |
+          echo "CI completado en main. Configura BACKEND_DEPLOY_HOOK_URL y FRONTEND_DEPLOY_HOOK_URL en GitHub Secrets para activar CD automático (Render/Railway/Vercel)."

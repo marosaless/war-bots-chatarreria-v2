@@ -1,0 +1,86 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "WAR-BOTS — Módulo 2: La Chatarrería, Desguace y Subastas (v2)",
+    "version": "2.0.0",
+    "description": "Contrato oficial de las APIs 11–20 según guia-tecnica-chatarreria-15773-v2.pdf."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3002/api/v1/chatarreria",
+      "description": "Desarrollo local"
+    }
+  ],
+  "paths": {
+    "/items": {
+      "get": {
+        "summary": "API 11 — Consulta de inventario de desecho",
+        "parameters": [
+          { "name": "disponible", "in": "query", "schema": { "type": "boolean", "default": true } },
+          { "name": "tipo", "in": "query", "schema": { "type": "string", "enum": ["chasis", "arma", "escudo", "robot"] } }
+        ],
+        "responses": { "200": { "description": "Lista de items disponibles" } }
+      }
+    },
+    "/recepcion-desecho": {
+      "post": {
+        "summary": "API 12 — Recepción de embargos por daño (HP < 25%)",
+        "responses": { "201": { "description": "Recepción tasada" }, "501": { "description": "Stub Bloque 2" } }
+      }
+    },
+    "/descontar-stock": {
+      "post": {
+        "summary": "API 13 — Remoción atómica de inventario vendido en M1",
+        "responses": { "200": { "description": "RESERVADO_Y_RETIRADO" }, "409": { "description": "Ya reservado o retirado" } }
+      }
+    },
+    "/subasta/crear": {
+      "post": {
+        "summary": "API 14 — Apertura de subasta pública",
+        "responses": { "201": { "description": "Subasta creada" }, "501": { "description": "Stub Bloque 2" } }
+      }
+    },
+    "/subasta/pujar": {
+      "post": {
+        "summary": "API 15 — Registro de oferta o puja",
+        "responses": { "200": { "description": "Puja registrada" }, "501": { "description": "Stub Bloque 2" } }
+      }
+    },
+    "/subasta/cerrar": {
+      "post": {
+        "summary": "API 16 — Cierre y adjudicación de subasta (con fallback 409)",
+        "responses": { "200": { "description": "Subasta cerrada" }, "501": { "description": "Stub Bloque 2" } }
+      }
+    },
+    "/tasacion/{item_id}": {
+      "get": {
+        "summary": "API 17 — Algoritmo de tasación de desgaste",
+        "parameters": [
+          { "name": "item_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Tasación calculada" }, "404": { "description": "Item no encontrado" } }
+      }
+    },
+    "/historial-remates": {
+      "get": {
+        "summary": "API 18 — Registro histórico de reciclaje",
+        "parameters": [
+          { "name": "limite", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": { "200": { "description": "Histórico de remates" }, "501": { "description": "Stub Bloque 3" } }
+      }
+    },
+    "/chatarra-express": {
+      "post": {
+        "summary": "API 19 — Venta directa de piezas usadas (flujo de 5 pasos)",
+        "responses": { "200": { "description": "Compra express completada" }, "501": { "description": "Stub Bloque 3" } }
+      }
+    },
+    "/subastas/activas": {
+      "get": {
+        "summary": "API 20 — Feed de subastas en vivo",
+        "responses": { "200": { "description": "Subastas activas con tiempo_restante calculado" }, "501": { "description": "Stub Bloque 3" } }
+      }
+    }
+  }
+}

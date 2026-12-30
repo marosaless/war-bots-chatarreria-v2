@@ -1,0 +1,14 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: warbots-chatarreria-v2-db
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: chatarreria_db
+    volumes:
+      - mongo_chatarreria_v2_data:/data/db
+
+volumes:
+  mongo_chatarreria_v2_data:
